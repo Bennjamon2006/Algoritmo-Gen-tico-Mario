@@ -1,13 +1,23 @@
-import os
-
 def cargar_mapa(nombre_archivo):
-    mapa = []
     with open(nombre_archivo, 'r') as archivo:
-        for linea in archivo:
-          caracteres = linea.strip().split(' ')
-          mapa.append([int(caracter) for caracter in caracteres])
+        lineas = [linea.strip() for linea in archivo if linea.strip()]
+
+    ancho = int(lineas[0])
+    alto = int(lineas[1])
+
+    mapa = [
+        list(map(int, linea.split()))
+        for linea in lineas[2:]
+    ]
+
+    if len(mapa) != alto:
+        raise ValueError("Cantidad de filas incorrecta")
+
+    if any(len(fila) != ancho for fila in mapa):
+        raise ValueError("Cantidad de columnas incorrecta")
+
     return mapa
-  
+
 movimientos = {
     "D": [(1, 0)],
     "I": [(-1, 0)],
@@ -28,33 +38,89 @@ movimientos = {
 }
 
 def obtener_posicion(mapa):
-    for y in range(len(mapa)):
-        for x in range(len(mapa[y])):
-            if mapa[y][x] == 3:
+    for y, fila in enumerate(mapa):
+        for x, celda in enumerate(fila):
+            if celda == 3:
                 return (x, y)
+
     return None
 
-def aplicar_gravedad(mapa): 
-  x, y = obtener_posicion(mapa)
-  
-  while y < len(mapa) - 1 and mapa[y + 1][x] == 0:
-    mapa[y][x] = 0
-    y += 1
-    mapa[y][x] = 3
+
+
+
+def aplicar_gravedad(mapa):
+    x, y = obtener_posicion(mapa)
+
+    while True:
+        nuevo_y = y + 1
+
+        if nuevo_y >= len(mapa):
+            mapa[y][x] = 0
+            return False
+
+        celda = mapa[nuevo_y][x]
+
+        if celda == 1:
+            return True
+
+        mapa[y][x] = 0
+        mapa[nuevo_y][x] = 3
+
+        y = nuevo_y
+
+
+
 
 def aplicar_movimiento(mapa, movimiento):
     x, y = obtener_posicion(mapa)
+
     for dx, dy in movimientos[movimiento]:
+
         nuevo_x = x + dx
         nuevo_y = y + dy
-        if 0 <= nuevo_x < len(mapa[0]) and 0 <= nuevo_y < len(mapa):
-            if mapa[nuevo_y][nuevo_x] == 0:
-                mapa[y][x] = 0
-                mapa[nuevo_y][nuevo_x] = 3
-                x, y = nuevo_x, nuevo_y
-                return True
-    return False
 
-mapa = cargar_mapa('mapa.txt')
-posicion_inicial = obtener_posicion(mapa)
+        if nuevo_x >= len(mapa[0]):
+            return True
 
+        if nuevo_x < 0 or nuevo_y < 0:
+            break
+
+        if nuevo_y >= len(mapa):
+            mapa[y][x] = 0
+            return False
+
+        celda = mapa[nuevo_y][nuevo_x]
+
+        if celda == 1:
+            break
+
+        if celda == 2 and dy != 1:
+            mapa[y][x] = 0
+            return False
+
+        mapa[y][x] = 0
+        mapa[nuevo_y][nuevo_x] = 3
+
+        x, y = nuevo_x, nuevo_y
+
+    return True
+
+
+
+
+def aplicar_movimientos(mapa, movimientos_lista):
+
+    for movimiento in movimientos_lista:
+
+        if movimiento not in movimientos:
+            raise ValueError(f"Movimiento inválido: {movimiento}")
+
+        if not aplicar_movimiento(mapa, movimiento):
+            print("Mario murió o terminó la partida.")
+            return False
+
+        if not aplicar_gravedad(mapa):
+            print("Mario cayó fuera del mapa.")
+            return False
+
+    return True
