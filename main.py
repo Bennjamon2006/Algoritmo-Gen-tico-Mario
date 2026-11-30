@@ -80,14 +80,14 @@ def aplicar_movimiento(mapa, movimiento):
         nuevo_y = y + dy
 
         if nuevo_x >= len(mapa[0]):
-            return True
+            return "won"
 
         if nuevo_x < 0 or nuevo_y < 0:
             break
 
         if nuevo_y >= len(mapa):
             mapa[y][x] = 0
-            return False
+            return "dead"
 
         celda = mapa[nuevo_y][nuevo_x]
 
@@ -96,31 +96,72 @@ def aplicar_movimiento(mapa, movimiento):
 
         if celda == 2 and dy != 1:
             mapa[y][x] = 0
-            return False
+            return "dead"
 
         mapa[y][x] = 0
         mapa[nuevo_y][nuevo_x] = 3
 
         x, y = nuevo_x, nuevo_y
 
-    return True
+    return "alive"
 
 
 
 
 def aplicar_movimientos(mapa, movimientos_lista):
 
+    posicion_inicial = obtener_posicion(mapa)
+    max_x = posicion_inicial[0]
+
+    movimientos_ejecutados = 0
+    won = False
+    alive = True
+
     for movimiento in movimientos_lista:
 
         if movimiento not in movimientos:
             raise ValueError(f"Movimiento inválido: {movimiento}")
 
-        if not aplicar_movimiento(mapa, movimiento):
-            print("Mario murió o terminó la partida.")
-            return False
+        resultado = aplicar_movimiento(mapa, movimiento)
+
+        movimientos_ejecutados += 1
+
+        if resultado == "won":
+            won = True
+            break
+
+        if resultado == "dead":
+            alive = False
+            break
 
         if not aplicar_gravedad(mapa):
-            print("Mario cayó fuera del mapa.")
-            return False
+            alive = False
+            break
 
-    return True
+        x, y = obtener_posicion(mapa)
+        max_x = max(max_x, x)
+
+    posicion_final = obtener_posicion(mapa)
+
+    if posicion_final is None:
+        final_x, final_y = None, None
+    else:
+        final_x, final_y = posicion_final
+
+    return {
+        "won": won,
+        "alive": alive,
+        "max_x": max_x,
+        "final_x": final_x,
+        "final_y": final_y,
+        "moves_executed": movimientos_ejecutados
+    }
+
+mapa = cargar_mapa("mapa.txt")
+resultado = aplicar_movimientos(mapa, ["D", "J", "D", "D", "S", "D", "D", "D", "D", "D", "D", "S", "D", "D", "D"])
+
+print("Mapa final:")
+for fila in mapa:
+    print(" ".join(str(celda) for celda in fila))
+
+print("Resultado:", resultado)
